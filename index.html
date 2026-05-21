@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ritual — Minimalist Tracker</title>
+    <!-- Tailwind CSS for editorial, high-end styling -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Alpine.js for lightweight, bulletproof interactivity -->
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <!-- Google Fonts for beautiful, sharp typography -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500&family=Playfair+Display:ital,wght@0,400;1,400&display=swap" rel="stylesheet">
+    <style>
+        body { font-family: 'Plus Jakarta Sans', sans-serif; letter-spacing: -0.01em; }
+        .serif { font-family: 'Playfair Display', serif; }
+    </style>
+</head>
+<body class="bg-[#FBFBFA] text-[#1C1C1A] min-h-screen flex flex-col justify-between selection:bg-neutral-200">
+
+    <!-- Core App Container -->
+    <main class="max-w-xl w-full mx-auto px-6 pt-20 pb-32" 
+          x-data="{
+              habits: Alpine.$persist([
+                  { id: 1, name: 'Gym', history: [true, true, true, false, true, false, false] },
+                  { id: 2, name: 'Walk', history: [true, true, true, true, true, true, false] },
+                  { id: 3, name: 'Journal', history: [false, true, false, true, true, false, false] }
+              ]).as('ritual_habits'),
+              newHabitName: '',
+              days: ['M', 'T', 'W', 'T', 'F', 'S', 'S'],
+              
+              addHabit() {
+                  if (!this.newHabitName.trim()) return;
+                  this.habits.push({
+                      id: Date.now(),
+                      name: this.newHabitName.trim(),
+                      history: [false, false, false, false, false, false, false]
+                  });
+                  this.newHabitName = '';
+              },
+              deleteHabit(id) {
+                  this.habits = this.habits.filter(h => h.id !== id);
+              },
+              toggleDay(habitIndex, dayIndex) {
+                  this.habits[habitIndex].history[dayIndex] = !this.habits[habitIndex].history[dayIndex];
+              },
+              calculateStreak(history) {
+                  let streak = 0;
+                  // Read backwards from 'today' (assuming day index 4 or 5 for mid-week simulation, 
+                  // or just scanning the total consecutive trues for simplicity)
+                  for (let i = history.length - 1; i >= 0; i--) {
+                      if (history[i]) streak++;
+                      else if (streak > 0) break;
+                  }
+                  return streak;
+              }
+          }">
+
+        <!-- Header -->
+        <header class="mb-16">
+            <h1 class="serif italic text-4xl font-normal tracking-wide text-neutral-800">Ritual</h1>
+            <p class="text-xs text-neutral-400 mt-2 uppercase tracking-widest font-light">The architecture of daily consistency</p>
+        </header>
+
+        <!-- Habits List -->
+        <div class="space-y-10">
+            <!-- Table Header for Days -->
+            <div class="flex justify-between items-center border-b border-neutral-100 pb-2 text-[10px] tracking-widest text-neutral-400 uppercase font-medium">
+                <span>Habit</span>
+                <div class="flex gap-4 sm:gap-6 w-48 sm:w-56 justify-between text-center">
+                    <template x-for="day in days">
+                        <span class="w-4" x-text="day"></span>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Habit Rows -->
+            <template x-for="(habit, hIdx) in habits" :key="habit.id">
+                <div class="flex justify-between items-center group">
+                    <!-- Habit Label & Optional Delete -->
+                    <div class="flex items-baseline gap-3 min-w-0 flex-1 pr-4">
+                        <span class="text-sm font-light text-neutral-700 truncate group-hover:text-neutral-900" x-text="habit.name"></span>
+                        <span class="text-[10px] text-neutral-400 font-light italic" 
+                              x-show="calculateStreak(habit.history) > 0"
+                              x-text="calculateStreak(habit.history) + 'd streak'"></span>
+                        <!-- Subtle Inline Delete Button on Hover -->
+                        <button @click="deleteHabit(habit.id)" class="opacity-0 group-hover:opacity-100 text-[10px] text-neutral-300 hover:text-neutral-500 transition-opacity ml-auto px-2">
+                            delete
+                        </button>
+                    </div>
+
+                    <!-- 7-Day Visual Grid -->
+                    <div class="flex gap-4 sm:gap-6 w-48 sm:w-56 justify-between items-center">
+                        <template x-for="(status, dIdx) in habit.history">
+                            <button @click="toggleDay(hIdx, dIdx)" 
+                                    class="w-4 h-4 rounded-full flex items-center justify-center transition-all duration-300 focus:outline-none"
+                                    :class="status ? 'bg-neutral-800 scale-105' : 'border border-neutral-200 hover:border-neutral-400'">
+                                <span class="sr-only">Toggle day</span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+            </template>
+        </div>
+
+        <!-- Inline Pure Text Input Area -->
+        <div class="mt-16 pt-8 border-t border-neutral-100">
+            <form @submit.prevent="addHabit" class="flex items-center justify-between gap-4">
+                <input type="text" 
+                       x-model="newHabitName" 
+                       placeholder="Write a new habit..." 
+                       class="w-full bg-transparent text-sm font-light text-neutral-700 placeholder-neutral-300 focus:outline-none py-2" />
+                <button type="submit" class="text-xs tracking-widest text-neutral-400 hover:text-neutral-800 uppercase font-light transition-colors px-2 py-2">
+                    Add
+                </button>
+            </form>
+        </div>
+    </main>
+
+    <!-- Footer Note -->
+    <footer class="w-full text-center py-8 text-[10px] text-neutral-300 tracking-wider uppercase font-light">
+        Less, but better.
+    </footer>
+
+    <!-- Persist plugin required for local storage memory -->
+    <script src="https://cdn.jsdelivr.net/npm/@alpinejs/persist@3.x.x/dist/cdn.min.js"></script>
+</body>
+</html>
